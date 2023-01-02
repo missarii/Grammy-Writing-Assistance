@@ -1,0 +1,28 @@
+# --- Maven build output ---
+target/
+*.class
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- Embedded H2 database runtime files ---
+data/*.mv.db
+data/*.trace.db
+
+# --- Logs ---
+*.log
+logs/
+
+# --- IDE / editor ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+nbproject/
+*.swp
+
+# --- OS ---
+.DS_Store
+Thumbs.db

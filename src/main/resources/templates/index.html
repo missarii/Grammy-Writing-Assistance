@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammy Writing Assistance — Real-Time AI Workspace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --border-color: #334155;
+            --accent-purple: #8b5cf6;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .brand-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, #a78bfa, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge-local {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .dot { width: 6px; height: 6px; background-color: var(--accent-green); border-radius: 50%; }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .editor-container {
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.5rem 0.9rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            border-color: var(--accent-purple);
+            background-color: rgba(139, 92, 246, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+            border: none;
+            font-weight: 600;
+        }
+
+        #editor {
+            flex: 1;
+            width: 100%;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            color: var(--text-main);
+            font-size: 1.1rem;
+            line-height: 1.7;
+            font-family: 'Inter', sans-serif;
+            resize: none;
+            outline: none;
+        }
+
+        #editor:focus {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+        }
+
+        .sidebar {
+            background-color: #111827;
+            border-left: 1px solid var(--border-color);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .card {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+
+        .card-title {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .score-circle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .score-num {
+            font-size: 2.75rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background-color: var(--border-color);
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-top: 0.4rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-blue));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .suggestion-card {
+            background-color: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--danger);
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .suggestion-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--danger);
+            margin-bottom: 0.25rem;
+        }
+
+        .suggestion-body {
+            font-size: 0.9rem;
+            color: var(--text-main);
+            margin-bottom: 0.4rem;
+        }
+
+        .suggestion-replace {
+            color: var(--accent-green);
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .tone-pill {
+            display: inline-block;
+            background-color: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-right: 0.4rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="brand-logo">G</div>
+            <div class="brand-title">Grammy Writing Assistance</div>
+        </div>
+        <div class="badge-local">
+            <div class="dot"></div>
+            Self-Hosted Local AI Engine Active
+        </div>
+    </header>
+
+    <div class="workspace">
+        <div class="editor-container">
+            <div class="editor-toolbar">
+                <button class="btn btn-primary" onclick="rewriteText('PROFESSIONAL')">✨ Professional Rewrite</button>
+                <button class="btn" onclick="rewriteText('CONCISE')">✂️ Concise</button>
+                <button class="btn" onclick="convertRegister('FORMAL')">👔 Make Formal</button>
+                <button class="btn" onclick="convertRegister('INFORMAL')">💬 Make Casual</button>
+                <button class="btn" onclick="paraphraseText()">🔄 Paraphrase</button>
+            </div>
+            <textarea id="editor" placeholder="Start typing your document here..." th:text="${initialContent}"></textarea>
+        </div>
+
+        <div class="sidebar">
+            <div class="card">
+                <div class="card-title">Writing Quality Index</div>
+                <div class="score-circle">
+                    <div class="score-num" id="overallScore">--</div>
+                    <div style="text-align: right; font-size: 0.8rem; color: var(--text-muted);">
+                        Overall Score<br><span id="latencyTag">0 ms</span>
+                    </div>
+                </div>
+                <div style="margin-top: 1rem;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+                        <span>Readability</span>
+                        <span id="readabilityVal">--</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" id="readabilityBar"></div></div>
+                </div>
+                <div style="margin-top: 0.75rem;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+                        <span>Vocabulary Diversity</span>
+                        <span id="vocabVal">--</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" id="vocabBar"></div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Tone Analysis</div>
+                <div>
+                    <span class="tone-pill" id="primaryTone">Neutral</span>
+                    <span class="tone-pill" id="secondaryTone" style="background-color: rgba(139, 92, 246, 0.15); color: var(--accent-purple); border-color: rgba(139, 92, 246, 0.3);">None</span>
+                </div>
+            </div>
+
+            <div class="card" style="flex: 1; display: flex; flex-direction: column;">
+                <div class="card-title">Real-Time Suggestions (<span id="sugCount">0</span>)</div>
+                <div id="suggestionsList" style="flex: 1; overflow-y: auto;">
+                    <div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; margin-top: 2rem;">
+                        No grammar issues detected. Type to analyze.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const documentId = /*[[${documentId}]]*/ '00000000-0000-0000-0000-000000000000';
+        let stompClient = null;
+        let debounceTimer = null;
+
+        function connectWebSocket() {
+            const socket = new SockJS('/grammy-ws');
+            stompClient = Stomp.over(socket);
+            stompClient.debug = null; // Disable verbose console log
+
+            stompClient.connect({}, function (frame) {
+                stompClient.subscribe('/topic/suggestions/' + documentId, function (message) {
+                    const data = JSON.parse(message.body);
+                    updateUI(data);
+                });
+                // Initial analysis trigger
+                sendAnalysisRequest();
+            });
+        }
+
+        function sendAnalysisRequest() {
+            const content = document.getElementById('editor').value;
+            if (stompClient && stompClient.connected) {
+                stompClient.send("/app/analyze", {}, JSON.stringify({
+                    documentId: documentId,
+                    content: content
+                }));
+            }
+        }
+
+        document.getElementById('editor').addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(sendAnalysisRequest, 400);
+        });
+
+        function updateUI(data) {
+            document.getElementById('overallScore').innerText = data.quality.overallScore;
+            document.getElementById('latencyTag').innerText = data.executionTimeMs + ' ms';
+            document.getElementById('readabilityVal').innerText = data.quality.readabilityScore + '/100';
+            document.getElementById('readabilityBar').style.width = data.quality.readabilityScore + '%';
+            document.getElementById('vocabVal').innerText = data.quality.vocabularyScore + '/100';
+            document.getElementById('vocabBar').style.width = data.quality.vocabularyScore + '%';
+            
+            document.getElementById('primaryTone').innerText = data.primaryTone;
+            document.getElementById('secondaryTone').innerText = data.secondaryTone;
+
+            const list = document.getElementById('suggestionsList');
+            document.getElementById('sugCount').innerText = data.suggestions.length;
+            list.innerHTML = '';
+
+            if (data.suggestions.length === 0) {
+                list.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; margin-top: 2rem;">✨ Perfect! No writing issues detected.</div>';
+                return;
+            }
+
+            data.suggestions.forEach(s => {
+                const card = document.createElement('div');
+                card.className = 'suggestion-card';
+                card.innerHTML = `
+                    <div class="suggestion-header">
+                        <span>${s.type}</span>
+                    </div>
+                    <div class="suggestion-body">${s.message}</div>
+                    <div>Original: <strike>${s.originalText}</strike> → <span class="suggestion-replace" onclick="applySuggestion('${s.originalText}', '${s.replacementText}')">${s.replacementText || '[Remove]'}</span></div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function applySuggestion(original, replacement) {
+            const editor = document.getElementById('editor');
+            editor.value = editor.value.replace(original, replacement);
+            sendAnalysisRequest();
+        }
+
+        function rewriteText(style) {
+            const text = document.getElementById('editor').value;
+            fetch('/api/ai/rewrite', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text, style: style })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('editor').value = data.result;
+                sendAnalysisRequest();
+            });
+        }
+
+        function convertRegister(targetRegister) {
+            const text = document.getElementById('editor').value;
+            fetch('/api/ai/convert-register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text, targetRegister: targetRegister })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('editor').value = data.result;
+                sendAnalysisRequest();
+            });
+        }
+
+        function paraphraseText() {
+            const text = document.getElementById('editor').value;
+            fetch('/api/ai/paraphrase', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text, style: 'PROFESSIONAL' })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('editor').value = data.result;
+                sendAnalysisRequest();
+            });
+        }
+
+        window.onload = connectWebSocket;
+    </script>
+</body>
+</html>

@@ -26,3 +26,24 @@ Grammy features a hybrid analysis architecture: fast, deterministic Java rules h
 
 ---
 
+## 📂 Documentation Index
+
+Detailed architectural and implementation documentation is organized in the [`docs/`](./docs) directory:
+
+| Document | Feature | Description |
+| :--- | :--- | :--- |
+| 🛠️ [**Tech Stack Specification**](./docs/TECH_STACK.md) | **Tech Stack** | Full breakdown of backend, database, caching, messaging, AI runtime, and DevOps dependencies. |
+| 🏗️ [**System Architecture**](./docs/ARCHITECTURE.md) | **System Architecture** | High-level system design, hybrid engine routing, microservices migration plan, and database ERD. |
+| ✍️ [**01. Grammar & Spelling Correction**](./docs/features/01_GRAMMAR_AND_SPELLING.md) | **Grammar & Spelling Correction** | Rule-based Java NLP engine powered by LanguageTool for tense, punctuation, subject-verb agreement, and spelling errors. |
+| 📝 [**02. Sentence Rewriting**](./docs/features/02_SENTENCE_REWRITING.md) | **Sentence Rewriting** | Context-aware sentence transformation across 5 styles (Clear, Concise, Professional, Technical, Academic, Friendly). |
+| 🎭 [**03. Tone Detection**](./docs/features/03_TONE_DETECTION.md) | **Tone Detection** | Multi-label tone analysis identifying Professional, Formal, Informal, Urgent, Confident, and Persuasive registers. |
+| 👔 [**04. Formal/Informal Conversion**](./docs/features/04_FORMAL_INFORMAL_CONVERSION.md) | **Formal/Informal Conversion** | Bidirectional register adjustment (Informal ↔ Formal, Casual ↔ Professional) using local LLM prompts. |
+| 🔄 [**05. Paraphrasing**](./docs/features/05_PARAPHRASING.md) | **Paraphrasing** | Meaning-preserving restructuring with fine-grained creativity (temperature) and length expansion/contraction controls. |
+| 🔍 [**06. Similarity & Plagiarism Detection**](./docs/features/06_SIMILARITY_DETECTION.md) | **Plagiarism/Similarity Detection** | Internal document embedding generation paired with PostgreSQL `pgvector` Cosine Similarity and n-gram Jaccard matching. |
+| 📊 [**07. Writing Quality Scoring**](./docs/features/07_WRITING_QUALITY_SCORE.md) | **Writing-Quality Scoring** | Combined score index (0-100) evaluating Readability (Flesch-Kincaid), Vocabulary Diversity (TTR), Clarity, and Structure. |
+| 📚 [**08. Document History & Versioning**](./docs/features/08_DOCUMENT_VERSIONING.md) | **Document History/Versioning** | Full document revision snapshot management, change tracking, and rollback capabilities built on Hibernate/JPA. |
+| 📖 [**09. User Dictionary Service**](./docs/features/09_USER_DICTIONARY.md) | **User Dictionaries** | Personalized custom word list manager with Redis caching to suppress false-positive spelling alerts. |
+| ⚡ [**10. Real-Time Suggestion Pipeline**](./docs/features/10_REALTIME_SUGGESTION_PIPELINE.md) | **Real-Time Suggestions** | Asynchronous live analysis streaming over Spring WebSockets with client-side 400ms debouncing. |
+
+---
+
